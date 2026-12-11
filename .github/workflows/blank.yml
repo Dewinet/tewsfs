@@ -24,14 +24,26 @@ jobs:
         env:
           YOUTUBE_COOKIES: ${{ secrets.YOUTUBE_COOKIES }}
         run: |
-          echo "$YOUTUBE_COOKIES" > cookies.txt
+          if [ -z "$YOUTUBE_COOKIES" ]; then
+            echo "Error: Secret YOUTUBE_COOKIES belum diisi."
+            exit 1
+          fi
+
+          printf '%s\n' "$YOUTUBE_COOKIES" > cookies.txt
+
           yt-dlp \
             --cookies cookies.txt \
+            --js-runtimes deno \
             -f "bv*[ext=mp4]+ba*[ext=m4a]" \
             --write-info-json \
             -o "output/%(id)s.%(ext)s" \
             "${{ inputs.url }}"
+
+      - name: Cleanup cookies file
+        if: always()
+        run: |
           rm -f cookies.txt
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:

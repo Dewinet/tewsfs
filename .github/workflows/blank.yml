@@ -12,16 +12,26 @@ jobs:
   download:
     runs-on: ubuntu-latest
     steps:
-      - name: Install yt-dlp and ffmpeg
+      - name: Install yt-dlp, ffmpeg, and deno
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg curl unzip
+          curl -fsSL https://deno.land/install.sh | sh
+          echo "$HOME/.deno/bin" >> $GITHUB_PATH
           pip install -U yt-dlp
 
       - name: Download video and info json
+        env:
+          YOUTUBE_COOKIES: ${{ secrets.YOUTUBE_COOKIES }}
         run: |
-          yt-dlp -f "bv*[ext=mp4]+ba*[ext=m4a]" --write-info-json -o "output/%(id)s.%(ext)s" "${{ inputs.url }}"
-
+          echo "$YOUTUBE_COOKIES" > cookies.txt
+          yt-dlp \
+            --cookies cookies.txt \
+            -f "bv*[ext=mp4]+ba*[ext=m4a]" \
+            --write-info-json \
+            -o "output/%(id)s.%(ext)s" \
+            "${{ inputs.url }}"
+          rm -f cookies.txt
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:

@@ -1,0 +1,29 @@
+name: Download YouTube Short
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "URL YouTube Short"
+        required: true
+        default: "https://www.youtube.com/shorts/vakTIXW0evs"
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install yt-dlp and ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          pip install -U yt-dlp
+
+      - name: Download video and info json
+        run: |
+          yt-dlp -f "bv*[ext=mp4]+ba*[ext=m4a]" --write-info-json -o "output/%(id)s.%(ext)s" "${{ inputs.url }}"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: yt-dlp-output
+          path: output/
